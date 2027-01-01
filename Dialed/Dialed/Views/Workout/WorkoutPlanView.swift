@@ -174,11 +174,12 @@ struct WorkoutPlanView: View {
             HStack {
                 NekaPill(text: phase.title.uppercased(), tint: Neka.green, fill: Neka.greenSoft)
                 Spacer()
-                Text(left >= 0 ? "\(left) day\(left == 1 ? "" : "s") to go" : "Finished")
+                Text(left >= 0 ? "\(left) day\(left == 1 ? "" : "s") to go"
+                     : (WorkoutProgram.isLighterWeek(today, goal: goal) ? "Lighter week" : "Building week"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(Neka.inkSecondary)
             }
-            Text(GoalEvent.load()?.name ?? "Wedding shred")
+            Text(left >= 0 ? (GoalEvent.load()?.name ?? "Wedding shred") : "Your weekly plan")
                 .font(Neka.display(28, weight: .bold))
                 .foregroundColor(Neka.ink)
             Text(phase.focus)

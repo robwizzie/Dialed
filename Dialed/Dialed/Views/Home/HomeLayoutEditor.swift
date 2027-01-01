@@ -11,6 +11,7 @@ import SwiftUI
 struct HomeLayoutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var layout = HomeLayout.load()
+    @AppStorage(HomeLayout.shortKey) private var shortHome = true
     /// In a sheet it brings its own navigation bar; pushed from Settings it doesn't.
     var inSheet = true
 
@@ -24,6 +25,12 @@ struct HomeLayoutEditor: View {
 
     private var list: some View {
         List {
+            Section {
+                Toggle("Short Home", isOn: $shortHome)
+                    .tint(Neka.green)
+            } footer: {
+                Text("Shows My day, the banner, your photo, food and today's workout. Everything else opens with one tap at the bottom.")
+            }
             Section {
                 ForEach(layout.order) { section in
                     row(section)

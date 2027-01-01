@@ -176,6 +176,23 @@ final class AppRouter: ObservableObject {
         select(.trends)
     }
 
+    /// Widget taps (dialed://…) and My day's next move.
+    func open(_ link: WidgetLink) {
+        switch link {
+        case .home:      select(.home)
+        case .water:     quickLog = .water
+        case .meal:      quickLog = .meal
+        case .weighIn:   quickLog = .weighIn
+        case .food:      openHome(HomeDestination.foodLog)
+        case .workout:   openHome(HomeDestination.workout)
+        case .mile:      openHome(HomeDestination.mileHistory)
+        case .score:     openHome(HomeView.HomeSheet.avatar)
+        case .challenge: select(.challenge)
+        case .sleep:     openHealth(.sleep)
+        case .body:      openHealth(.body)
+        }
+    }
+
     func openChallenge(_ sheet: ChallengeView.Sheet) {
         select(.challenge)
         challengeSheet = sheet

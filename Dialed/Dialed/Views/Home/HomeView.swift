@@ -5,6 +5,7 @@
 //  The Home tab, rebuilt in the light Neka style:
 //
 //    1. "Hello, <name>." greeting, date, devices + avatar
+//    1b. My day — today's call, the next move, and your daily list
 //    2. Hero — your photo with vitals pinned to your body
 //    3. Weight-loss challenge scoreboard
 //    4. Body state (Recovery / Readiness / Energy / Strain) + Body Check
@@ -49,6 +50,13 @@ struct HomeView: View {
     @State private var sheet: HomeSheet?
     @State private var watchWorkouts: [DetectedWorkout] = []
     @State private var layout = HomeLayout.load()
+    /// What My day is worked out from; starts with what was last published
+    /// so it's there the moment the app opens.
+    @State private var dayInputs: MyDayInputs?
+    @State private var badgesCheckedAt: Date?
+    /// Short Home (the default) keeps the essentials; the rest opens below.
+    @AppStorage(HomeLayout.shortKey) private var shortHome = true
+    @State private var showingAll = false
     /// The day Home shows. Today is the live dashboard; a past day swaps the
     /// cards below the header for that day's recap, right here.
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
@@ -60,7 +68,7 @@ struct HomeView: View {
     @EnvironmentObject private var router: AppRouter
 
     enum HomeSheet: String, Identifiable {
-        case water, meal, eatingOut, weighIn, voice, profile, challengeSetup, ask, avatar, logWorkout, customize, pickDay
+        case water, meal, eatingOut, weighIn, voice, profile, challengeSetup, ask, avatar, logWorkout, customize, pickDay, rituals
         var id: String { rawValue }
     }
 
@@ -92,6 +100,7 @@ struct HomeView: View {
             .nekaSceneBackground(.citrus)
             .nekaStatusBarScrim(Neka.Scene.citrus.top)
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear { if dayInputs == nil { dayInputs = WidgetSync.cachedMyDay() } }
             .task {
                 Task { await weather.refresh() }
                 await requestHealthAccessIfNeeded()
@@ -127,7 +136,11 @@ struct HomeView: View {
             // days) re-pulls the watch, so a night that reached Google Health
             // after the last sync shows up. Throttled like a tab re-appear.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await refreshAll() } }
+                if phase == .active {
+                    // The background refresh may have newer numbers than this screen.
+                    if let fresh = WidgetSync.cachedMyDay() { dayInputs = fresh }
+                    Task { await refreshAll() }
+                }
             }
             // Requests from the bottom bar's nested menu.
             .onChange(of: router.homeSheet) { _, request in
@@ -227,6 +240,19 @@ struct HomeView: View {
     }
 
     private func finishRefresh() async {
+        // My day first: the rest below can wait on the AI brief.
+        let insights = WidgetSync.insights(from: viewModel, signals: signals, context: modelContext)
+        let inputs = WidgetSync.myDayInputs(from: viewModel, insights: insights)
+        withAnimation(.easeOut(duration: 0.25)) { dayInputs = inputs }
+        await WidgetSync.recordMyDay(inputs, context: modelContext)
+        // Quests earn XP from their card; keep them counting when it's folded away.
+        if !shownSections.contains(.quests) {
+            _ = await GameService.today(context: modelContext)
+            if Date().timeIntervalSince(badgesCheckedAt ?? .distantPast) > 3600 {
+                badgesCheckedAt = Date()
+                _ = await GameService.badges(context: modelContext)
+            }
+        }
         await stateModel.refresh(context: modelContext)
         aiAvailability = DialedAI.availability
         await briefModel.refreshIfStale(viewModel.snapshot)
@@ -238,7 +264,7 @@ struct HomeView: View {
         let avatar = studio.isEnabled && useAvatarOnHome
             ? viewModel.moodReading.flatMap { studio.image(for: $0.mood) }
             : nil
-        WidgetSync.publish(viewModel, avatar: avatar)
+        WidgetSync.publish(viewModel, insights: insights, avatar: avatar)
     }
 
     /// New data types (heart rate, SpO₂, breathing, food) need a fresh
@@ -396,13 +422,15 @@ struct HomeView: View {
                     HomeIllnessBanner(check: illness, onOpen: { router.openHealth(.body) })
                 }
                 if viewModel.hasLoaded {
-                    ForEach(layout.visible) { section in
+                    ForEach(shownSections) { section in
                         sectionView(section)
                     }
+                    if shortHome, foldedCount > 0 || showingAll { showAllButton }
                     exploreRow
                     customizeButton
                 } else {
                     // First load: the banner fills in, the rest holds its shape.
+                    if !layout.hidden.contains(.yourDay) { myDayCard }
                     if !layout.hidden.contains(.morning) { banner }
                     NekaLoadingPage(cards: [150, 300, 190, 150])
                 }
@@ -712,6 +740,8 @@ struct HomeView: View {
     @ViewBuilder
     private func sectionView(_ section: HomeSection) -> some View {
         switch section {
+        case .yourDay:
+            myDayCard
         case .morning:
             banner
         case .wakeSuggestion:
@@ -838,6 +868,44 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Short Home
+
+    private var shownSections: [HomeSection] {
+        shortHome && !showingAll ? essentials : layout.visible
+    }
+
+    private var essentials: [HomeSection] {
+        layout.short(challengeActive: (viewModel.progress?.daysLeft ?? 0) > 0)
+    }
+
+    private var foldedCount: Int { layout.visible.count - essentials.count }
+
+    private var showAllButton: some View {
+        Button {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { showingAll.toggle() }
+        } label: {
+            Label(showingAll ? "Show less" : "Show \(foldedCount) more cards",
+                  systemImage: showingAll ? "chevron.up" : "chevron.down")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Neka.ink)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(Capsule().fill(Neka.surface.opacity(0.9)))
+        }
+        .buttonStyle(.dialedScale)
+    }
+
+    // MARK: - My day
+
+    @ViewBuilder
+    private var myDayCard: some View {
+        if let dayInputs {
+            HomeMyDayCard(inputs: dayInputs,
+                          onOpen: { router.open($0) },
+                          onEdit: { sheet = .rituals })
+        }
+    }
+
     private var customizeButton: some View {
         Button { sheet = .customize } label: {
             Label("Customize Home", systemImage: "slider.horizontal.3")
@@ -923,6 +991,9 @@ struct HomeView: View {
                 .presentationDetents([.large])
         case .customize:
             HomeLayoutEditor()
+                .presentationDetents([.large])
+        case .rituals:
+            RitualsEditorView()
                 .presentationDetents([.large])
         case .pickDay:
             DayPickerSheet(selection: selectedDay) { picked in goToDay(picked) }

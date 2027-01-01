@@ -10,13 +10,14 @@
 import Foundation
 
 enum HomeSection: String, CaseIterable, Identifiable {
-    case morning, wakeSuggestion, event, finalPush, wrapped, suggestions, hero, today, quests, fuel, proteinPace, mile, challenge, race, sideBet, futureYou, workout, fun, pulse, tomorrow,
+    case yourDay, morning, wakeSuggestion, event, finalPush, wrapped, suggestions, hero, today, quests, fuel, proteinPace, mile, challenge, race, sideBet, futureYou, workout, fun, pulse, tomorrow,
          weeklyReview, patterns, badges, paths, aiBrief, body, tiles, mealPlan, timeline, coach
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .yourDay:      return "My day"
         case .morning:      return "Day banner"
         case .wakeSuggestion: return "Wake-up suggestion"
         case .event:        return "Big day"
@@ -52,6 +53,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .yourDay:      return "checkmark.circle.fill"
         case .morning:      return "sun.horizon.fill"
         case .wakeSuggestion: return "alarm.waves.left.and.right"
         case .event:        return "sparkles"
@@ -101,6 +103,18 @@ enum HomeSection: String, CaseIterable, Identifiable {
         default:            return nil
         }
     }
+
+    /// What a short Home keeps: what to do, how you're doing, and the cards
+    /// that only show up when they matter. The rest is one tap away.
+    var isEssential: Bool {
+        switch self {
+        case .yourDay, .morning, .hero, .fuel, .workout,
+             .wakeSuggestion, .event, .finalPush, .wrapped, .suggestions, .tomorrow, .weeklyReview:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 struct HomeLayout: Equatable {
@@ -110,6 +124,12 @@ struct HomeLayout: Equatable {
     static let standard = HomeLayout(order: HomeSection.allCases, hidden: [])
 
     var visible: [HomeSection] { order.filter { !hidden.contains($0) } }
+
+    /// The cards a short Home shows, in your order. A running challenge
+    /// earns its card.
+    func short(challengeActive: Bool) -> [HomeSection] {
+        visible.filter { $0.isEssential || ($0 == .challenge && challengeActive) }
+    }
 
     /// From saved strings: unknown names dropped, duplicates removed, and
     /// any section the saved order doesn't know about slotted in right
@@ -147,6 +167,8 @@ struct HomeLayout: Equatable {
 
     // MARK: - Storage
 
+    /// Short Home (the default) or every card.
+    static let shortKey = "home.layout.short"
     private static let orderKey = "home.layout.order"
     private static let hiddenKey = "home.layout.hidden"
     static let didChange = Notification.Name("HomeLayoutDidChange")

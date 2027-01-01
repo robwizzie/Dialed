@@ -36,7 +36,7 @@ enum AppDirectory {
         case foodLog, mealPlan, eatingOut, scanBarcode
         case trendWeight, metabolism, progressPhotos, strength, sleep, body
         case workoutPlan, mileHistory, suggestedActivity, pulse
-        case schedule, wakeUp, calendars
+        case myDay, schedule, wakeUp, calendars
         case challenge, weeklyReport, sideBets, wrapped
         case badges, habitHeatmap, weekInReview, scoreCalendar, timeline
         case devices, customizeHome, notifications
@@ -93,6 +93,8 @@ enum AppDirectory {
         Entry(target: .suggestedActivity, group: .move, title: "Suggested activity", subtitle: "Active stretches your heart rate caught",
               icon: "figure.mixed.cardio", keywords: ["heart rate", "pickleball", "earned calories"]),
         // Plan
+        Entry(target: .myDay, group: .plan, title: "My day", subtitle: "Your daily list for body, look and life",
+              icon: "checkmark.circle.fill", keywords: ["rituals", "habits", "skincare", "style", "routine", "streak"]),
         Entry(target: .schedule, group: .plan, title: "Schedule", subtitle: "Your week: wake-ups, events, workouts",
               icon: "calendar.badge.clock", keywords: ["agenda", "calendar", "events"]),
         Entry(target: .wakeUp, group: .plan, title: "Wake-up times & alarm", subtitle: "Usual times, one-day changes, missions",

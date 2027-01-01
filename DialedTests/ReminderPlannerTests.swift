@@ -191,3 +191,26 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(ReminderSettings.load(from: defaults), s)
     }
 }
+
+final class KeepMyDayReminderTests: XCTestCase {
+    private let calendar = Calendar(identifier: .gregorian)
+    private func at(_ hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: hour))!
+    }
+
+    private func reminder(_ hour: Int, left: Int, atRisk: Bool = false,
+                          settings: ReminderSettings = ReminderSettings(enabled: true)) -> ReminderPlanner.Reminder? {
+        ReminderPlanner.keepMyDay(now: at(hour), left: left, open: ["Floss", "Read"], atRisk: atRisk,
+                                  settings: settings, calendar: calendar)
+    }
+
+    func testOnlyWhenTheDayIsShortAndBeforeItFires() {
+        XCTAssertEqual(reminder(12, left: 1)?.title, "1 more keeps today")
+        XCTAssertEqual(reminder(12, left: 2, atRisk: true)?.title, "Don't miss twice")
+        XCTAssertNil(reminder(12, left: 0))
+        XCTAssertNil(reminder(21, left: 1))
+        XCTAssertNil(reminder(12, left: 1, settings: ReminderSettings()))
+        XCTAssertNil(reminder(12, left: 1, settings: ReminderSettings(enabled: true, disabledKinds: [.rituals])))
+        XCTAssertNil(reminder(12, left: 1, settings: ReminderSettings(enabled: true, quietStart: 20 * 60)))
+    }
+}

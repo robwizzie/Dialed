@@ -81,10 +81,26 @@ enum SmartReminders {
         if let review = ReminderPlanner.weeklyReview(now: now, settings: settings) {
             reminders.append(review)
         }
+        if let day = WidgetSync.cachedMyDay(now: now)?.myDay(now: now), day.isSetUp,
+           let keep = ReminderPlanner.keepMyDay(now: now, left: day.left,
+                                                open: day.rows.filter { !$0.done }.map(\.ritual.title),
+                                                atRisk: day.chain.atRisk, settings: settings) {
+            reminders.append(keep)
+        }
         // The big day (a wedding): no nudges at all.
         reminders.removeAll { EventModeStore.isEventDay($0.fireDate) }
         await replacePending(with: reminders)
         scheduleBackgroundRefresh()
+    }
+
+    /// Today's list is done: drop tonight's "1 more keeps today".
+    static func cancelKeepMyDay() {
+        let center = UNUserNotificationCenter.current()
+        Task {
+            let ids = await center.pendingNotificationRequests().map(\.identifier)
+                .filter { $0.hasPrefix(ReminderPlanner.idPrefix + ReminderKind.rituals.rawValue) }
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+        }
     }
 
     /// Smart reminders currently waiting to fire, soonest first.
@@ -190,6 +206,7 @@ enum SmartReminders {
         return delivered.filter {
             $0.request.identifier.hasPrefix(ReminderPlanner.idPrefix)
                 && !$0.request.identifier.contains(ReminderKind.weeklyReview.rawValue)
+                && !$0.request.identifier.contains(ReminderKind.rituals.rawValue)
                 && calendar.isDate($0.date, inSameDayAs: now)
         }.count
     }
@@ -209,8 +226,9 @@ enum SmartReminders {
 
     /// Ask iOS to wake us again in ~45 minutes (it decides when).
     nonisolated static func scheduleBackgroundRefresh() {
-        // Reminders or a live challenge (your friend's weigh-ins) need it.
-        guard ReminderSettings.load().enabled || ChallengeSync.hasLiveChallenge else {
+        // Reminders, a live challenge (your friend's weigh-ins) or a watch
+        // to pull for the widgets need it.
+        guard ReminderSettings.load().enabled || ChallengeSync.hasLiveChallenge || GoogleHealthTokenStore.isConnected else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: backgroundTaskID)
             return
         }
@@ -242,6 +260,8 @@ enum SmartReminders {
         guard let container = backgroundContainer else { return }
         let context = ModelContext(container)
         await HeadToHeadSync.run(context: context, force: true)
+        // Last night and today's numbers → the widgets, then reminders from them.
+        await WidgetSync.refreshInBackground(context: context)
         await refresh(context: context)
     }
 

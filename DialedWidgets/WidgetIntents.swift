@@ -31,6 +31,32 @@ struct AddWaterWidgetIntent: AppIntent {
     }
 }
 
+/// Ticks something off My day. The list lives in the App Group, so this is
+/// the real thing, not a queued log.
+struct ToggleRitualWidgetIntent: AppIntent {
+    static let title: LocalizedStringResource = "Check off My day"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Item")
+    var ritualID: String
+    /// How many were due when the widget was drawn.
+    @Parameter(title: "Due")
+    var due: Int
+
+    init() {}
+
+    init(ritualID: String, due: Int) {
+        self.ritualID = ritualID
+        self.due = due
+    }
+
+    func perform() async throws -> some IntentResult {
+        RitualStore().toggle(ritualID, on: WidgetBridge.logicalDay(for: Date()), due: due)
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
 // MARK: - Water widget settings
 
 enum WaterPreset: String, AppEnum {

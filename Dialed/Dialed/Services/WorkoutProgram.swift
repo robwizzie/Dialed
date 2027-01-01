@@ -6,7 +6,9 @@
 //  (barbell, bench, cable, dumbbells), two bike-interval days, a mile
 //  walked or run every single day, and a long walk/run on Thursdays.
 //  Phases (base → build → peak → event week) are counted back from the
-//  goal day, so moving the date moves the plan. Pure Foundation, tested.
+//  goal day, so moving the date moves the plan. Once the goal day passes
+//  the same week keeps rolling in four-week blocks (three building, one
+//  lighter) instead of stopping. Pure Foundation, tested.
 //
 
 import Foundation
@@ -49,7 +51,7 @@ enum WorkoutProgram {
             case .build:     return "Build"
             case .peak:      return "Peak"
             case .eventWeek: return "Event week"
-            case .after:     return "Done"
+            case .after:     return "Ongoing"
             }
         }
 
@@ -59,7 +61,7 @@ enum WorkoutProgram {
             case .build:     return "Add weight or reps every week. Circuit C gets a 4th round."
             case .peak:      return "Hardest week. Add 15 min of bike after Strength A and B."
             case .eventWeek: return "Taper. Walks and one light session. No crash dieting, no cutting water."
-            case .after:     return "You made it. Pick a new goal day to start the next block."
+            case .after:     return "Three building weeks, then a lighter one. Set a goal day any time to peak for it."
             }
         }
     }
@@ -192,7 +194,7 @@ enum WorkoutProgram {
         case 0:      return eventDay
         case 1, 2:   return light
         case 3:      return strengthC(rounds: 4)   // last hard session
-        case ..<0:   return rest
+        case -1:     return rest                   // the morning after
         default:     break
         }
 
@@ -202,7 +204,7 @@ enum WorkoutProgram {
         case 3:  s = bike(week: wk, withLongWalk: false)
         case 4:  s = strengthB
         case 5:  s = longWalk(week: wk)
-        case 6:  s = strengthC(rounds: ph == .base ? 3 : 4)
+        case 6:  s = strengthC(rounds: ph == .base || isLighterWeek(date, goal: goal, calendar: calendar) ? 3 : 4)
         case 7:  s = bike(week: wk, withLongWalk: true)
         default: s = rest
         }
@@ -211,6 +213,25 @@ enum WorkoutProgram {
                         exercises: s.exercises + [Exercise(name: "Bike, steady", prescription: "15 min")],
                         walk: s.walk, notes: s.notes)
         }
+        if s.kind == .strength, isLighterWeek(date, goal: goal, calendar: calendar) {
+            s = Session(kind: s.kind, title: s.title, minutes: s.minutes, exercises: s.exercises, walk: s.walk,
+                        notes: ["Lighter week: about 85% of your usual weight, one fewer set. Next week you build again."] + s.notes)
+        }
         return s
+    }
+
+    /// 1-based Monday-to-Sunday week since the goal day passed; nil before it.
+    static func ongoingWeek(on date: Date, goal: Date, calendar: Calendar = .current) -> Int? {
+        guard daysToGoal(from: date, goal: goal, calendar: calendar) < 0 else { return nil }
+        func monday(_ d: Date) -> Date {
+            let back = (calendar.component(.weekday, from: d) + 5) % 7
+            return calendar.date(byAdding: .day, value: -back, to: calendar.startOfDay(for: d)) ?? d
+        }
+        return max(1, -daysToGoal(from: monday(date), goal: monday(goal), calendar: calendar) / 7)
+    }
+
+    /// Every fourth week after the goal day.
+    static func isLighterWeek(_ date: Date, goal: Date, calendar: Calendar = .current) -> Bool {
+        ongoingWeek(on: date, goal: goal, calendar: calendar).map { $0 % 4 == 0 } ?? false
     }
 }
