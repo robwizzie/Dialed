@@ -21,6 +21,14 @@ struct DialedEntry: TimelineEntry {
     var water: WaterPreset = .glasses
     /// The daily mile, per day (from the app's MileHistory).
     var mile: MileHistory? = nil
+    /// Gallery / preview entries show a sample list.
+    var isSample = false
+
+    /// Today's call, next move and list: the same coach as Home.
+    var myDay: MyDay {
+        isSample ? .sample : MyDay.make(today: today, insights: insights, miles: milesToday, mileGoal: mileGoal,
+                                        mileStreak: mileStreak, now: date)
+    }
 
     var mileGoal: Double { MileSettings.load().goalMiles }
     /// The last seven days, oldest → today.
@@ -50,7 +58,7 @@ struct DialedEntry: TimelineEntry {
     }
 
     static let preview = DialedEntry(date: Date(), today: .placeholder, insights: .placeholder, avatar: nil,
-                                     mile: .placeholder)
+                                     mile: .placeholder, isSample: true)
 }
 
 enum DialedTimeline {
@@ -60,7 +68,7 @@ enum DialedTimeline {
         let insights = bridge.readInsights()
         if preview && stored == nil {
             return [DialedEntry(date: now, today: .placeholder, insights: .placeholder, avatar: nil, water: water,
-                                mile: .placeholder)]
+                                mile: .placeholder, isSample: true)]
         }
         let pending = bridge.pending()
         let avatar = WidgetBridge.avatarURL.flatMap { UIImage(contentsOfFile: $0.path) }

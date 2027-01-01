@@ -232,6 +232,7 @@ struct RemindersSettingsView: View {
         case .protein:      return Neka.orange
         case .weighIn:      return Neka.green
         case .steps:        return Neka.lavender
+        case .rituals:      return Neka.green
         case .weeklyReview: return Neka.rose
         }
     }
@@ -242,6 +243,7 @@ struct RemindersSettingsView: View {
         case .protein:      return Neka.orangeSoft
         case .weighIn:      return Neka.greenSoft
         case .steps:        return Neka.lavenderSoft
+        case .rituals:      return Neka.greenSoft
         case .weeklyReview: return Neka.roseSoft
         }
     }

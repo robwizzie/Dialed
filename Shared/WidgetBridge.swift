@@ -189,6 +189,20 @@ struct WidgetInsights: Codable, Equatable {
     /// The daily mile (walked or run). Optional so older insights decode.
     var miles: Double? = nil
     var mileStreak: Int? = nil
+    /// "My day" (DayCoach): the overnight read and which day it's for, and
+    /// today's training. All optional so older insights decode.
+    var readiness: Int? = nil
+    var illness: Bool? = nil
+    /// The morning you woke up from the night above. Anything older than
+    /// today isn't used to call the day.
+    var bodyDay: Date? = nil
+    /// Nil on rest days.
+    var workoutTitle: String? = nil
+    var workoutIsHard: Bool? = nil
+    var workoutDone: Bool? = nil
+    var weighedInToday: Bool? = nil
+    /// When to be asleep tonight, minutes past midnight.
+    var bedtimeMinutes: Int? = nil
 
     var stepProgress: Double { stepGoal > 0 ? min(1, Double(steps) / Double(stepGoal)) : 0 }
 
@@ -205,7 +219,12 @@ struct WidgetInsights: Codable, Equatable {
                 != WidgetBridge.logicalDay(for: now, calendar: calendar) else { return self }
         var out = self
         out.steps = 0
+        out.miles = miles == nil ? nil : 0
         out.score = nil
+        out.workoutTitle = nil
+        out.workoutIsHard = nil
+        out.workoutDone = nil
+        out.weighedInToday = nil
         out.stepsWeek = Array((stepsWeek + [0]).suffix(7))
         out.waterWeek = Array((waterWeek + [0]).suffix(7))
         return out
@@ -240,13 +259,16 @@ struct WidgetInsights: Codable, Equatable {
             neededPace: 1.4, yourPace: 1.7, raceStatus: "onTrack"
         ),
         goal: Goal(name: "Wedding", date: Date().addingTimeInterval(41 * 86_400), projectedWeight: 181.0),
-        updatedAt: Date()
+        updatedAt: Date(),
+        readiness: 74, bodyDay: WidgetBridge.logicalDay(for: Date()),
+        workoutTitle: "Strength A · Push + legs", workoutIsHard: true, workoutDone: false,
+        weighedInToday: true, bedtimeMinutes: 22 * 60 + 30
     )
 }
 
 /// Where tapping a widget lands in the app: dialed://<rawValue>.
 enum WidgetLink: String, CaseIterable {
-    case home, water, meal, food, weighIn = "weigh-in", challenge, sleep, body, score
+    case home, water, meal, food, weighIn = "weigh-in", challenge, sleep, body, score, workout, mile
 
     static let scheme = "dialed"
 

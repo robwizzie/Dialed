@@ -11,6 +11,7 @@ import WidgetKit
 @main
 struct DialedWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        DialedMyDayWidget()
         DialedTodayWidget()
         DialedWaterWidget()
         DialedFuelWidget()

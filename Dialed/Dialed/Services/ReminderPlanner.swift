@@ -16,7 +16,7 @@ import Foundation
 // MARK: - Settings
 
 enum ReminderKind: String, CaseIterable, Codable, Identifiable {
-    case water, protein, weighIn, steps, weeklyReview
+    case water, protein, weighIn, steps, rituals, weeklyReview
 
     var id: String { rawValue }
 
@@ -26,6 +26,7 @@ enum ReminderKind: String, CaseIterable, Codable, Identifiable {
         case .protein:      return "Protein & meals"
         case .weighIn:      return "Morning weigh-in"
         case .steps:        return "Evening walk"
+        case .rituals:      return "Keep my day"
         case .weeklyReview: return "Sunday review"
         }
     }
@@ -36,6 +37,7 @@ enum ReminderKind: String, CaseIterable, Codable, Identifiable {
         case .protein:      return "1 and 6 PM, plus a 3:30 nudge if you're behind your usual pace"
         case .weighIn:      return "7:30 AM, if you haven't stepped on the scale"
         case .steps:        return "6 PM, if you're short on steps"
+        case .rituals:      return "8:45 PM, if My day is still short"
         case .weeklyReview: return "Sundays at 6 PM: your week in one screen"
         }
     }
@@ -46,6 +48,7 @@ enum ReminderKind: String, CaseIterable, Codable, Identifiable {
         case .protein:      return "fork.knife"
         case .weighIn:      return "scalemass.fill"
         case .steps:        return "figure.walk"
+        case .rituals:      return "checkmark.circle.fill"
         case .weeklyReview: return "calendar.badge.checkmark"
         }
     }
@@ -296,6 +299,20 @@ enum ReminderPlanner {
                 route: .weeklyReview)
         }
         return nil
+    }
+
+    /// Tonight's nudge when My day is still short. Outside the daily cap,
+    /// like the Sunday review: it's the one that protects the streak.
+    static func keepMyDay(now: Date, left: Int, open: [String], atRisk: Bool,
+                          settings: ReminderSettings, calendar: Calendar = .current) -> Reminder? {
+        guard settings.isOn(.rituals), left > 0, !open.isEmpty,
+              let t = calendar.date(bySettingHour: 20, minute: 45, second: 0, of: now), t > now,
+              !settings.isQuiet(t, calendar: calendar) else { return nil }
+        return Reminder(
+            id: "\(idPrefix)rituals.\(dayKey(t, calendar: calendar))", kind: .rituals, fireDate: t,
+            title: atRisk ? "Don't miss twice" : "\(left) more keeps today",
+            body: "Still open: \(open.prefix(3).joined(separator: ", ")).",
+            route: .home)
     }
 
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {

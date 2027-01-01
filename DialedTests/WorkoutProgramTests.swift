@@ -53,4 +53,26 @@ final class WorkoutProgramTests: XCTestCase {
         XCTAssertEqual(session(11, 18).kind, .light)
         XCTAssertEqual(session(11, 19).kind, .event)
     }
+
+    /// The plan used to say "Rest day" forever once the goal day passed.
+    func testPlanKeepsRollingAfterTheGoalDay() {
+        XCTAssertEqual(session(11, 20).kind, .rest)                            // the morning after
+        XCTAssertEqual(session(11, 23).title, WorkoutProgram.strengthA.title)  // Mon, week 1
+        XCTAssertEqual(session(11, 24).kind, .bike)
+        XCTAssertEqual(session(11, 29).kind, .rest)                            // Sundays still rest
+        XCTAssertEqual(session(11, 27).notes.first?.hasPrefix("4 rounds"), true)
+    }
+
+    func testEveryFourthWeekIsLighter() {
+        func lighter(_ m: Int, _ d: Int) -> Bool {
+            WorkoutProgram.isLighterWeek(date(m, d), goal: goal, calendar: calendar)
+        }
+        XCTAssertFalse(lighter(11, 17))   // before the goal
+        XCTAssertFalse(lighter(12, 13))   // Sun, week 3
+        XCTAssertTrue(lighter(12, 14))    // Mon, week 4
+        XCTAssertTrue(lighter(12, 20))
+        XCTAssertFalse(lighter(12, 21))
+        XCTAssertEqual(session(12, 14).notes.first?.hasPrefix("Lighter week"), true)
+        XCTAssertEqual(session(12, 15).kind, .bike)
+    }
 }

@@ -15,49 +15,43 @@ import SwiftUI
 /// Single source of truth for "what version's content is in this sheet."
 enum WhatsNew {
     /// Bump on every release that should re-present the sheet.
-    static let currentVersion: Int = 3
+    static let currentVersion: Int = 4
 
-    static let title = "Dialed 3.0"
-    static let subtitle = "A brand-new Home, built around you."
+    static let title = "My day"
+    static let subtitle = "Open it, know what to do, get on with it."
 
     /// Features rendered as a vertical card stack. Order matters —
     /// the biggest behavior shift goes first.
     static let features: [Feature] = [
         Feature(
             pillar: .readiness,
-            icon: "person.crop.rectangle.fill",
-            title: "You, on your dashboard",
-            blurb: "Add a photo and Dialed lifts you off the background, then pins your live heart rate, breathing, blood oxygen and weight right onto it."
-        ),
-        Feature(
-            pillar: .strain,
-            icon: "flag.2.crossed.fill",
-            title: "Weight-loss challenge",
-            blurb: "Go head-to-head with a friend. Dialed tracks who's ahead, your pace vs. goal, where your trend lands on the final day, and the deficit it takes to win."
+            icon: "checkmark.circle.fill",
+            title: "One call, one next move",
+            blurb: "Home opens with what last night means for today and the single best thing to do next. Tap it and you're there."
         ),
         Feature(
             pillar: .recovery,
-            icon: "dot.radiowaves.left.and.right",
-            title: "Watch, scale and bottle",
-            blurb: "Pixel Watch data through Google Health, weigh-ins from your smart scale, and water from your smart bottle all land on Home automatically."
-        ),
-        Feature(
-            pillar: .readiness,
-            icon: "wand.and.sparkles",
-            title: "Dialed Intelligence",
-            blurb: "Apple Intelligence, fully on-device: a daily brief written from your real numbers, Ask Dialed chat, \"describe your meal\" calorie estimates, and trash talk for your opponent."
+            icon: "person.fill.checkmark",
+            title: "Your list: body, look, life",
+            blurb: "Pick what matters, from your mile to your skincare to something you love. Three a day keeps the day, and one miss never breaks your streak."
         ),
         Feature(
             pillar: .energy,
-            icon: "sparkles",
-            title: "Coach",
-            blurb: "A short, ranked list of what to do next: drink to catch up, take a walk, close your protein, or step on the scale."
+            icon: "square.grid.2x2.fill",
+            title: "A widget you can use",
+            blurb: "Add the My day widget to see your next move and check things off without opening the app. Your watch now syncs in the background too."
+        ),
+        Feature(
+            pillar: .strain,
+            icon: "dumbbell.fill",
+            title: "Your workout plan keeps going",
+            blurb: "It used to say rest day forever after your goal day. Now it rolls on: three building weeks, then a lighter one."
         ),
         Feature(
             pillar: .readiness,
-            icon: "square.grid.2x2.fill",
-            title: "Everything at a glance",
-            blurb: "Weight, water, HRV, sleep, resting heart rate, steps, fuel and today's timeline in one phone-first layout — in light or dark mode."
+            icon: "rectangle.compress.vertical",
+            title: "A shorter Home",
+            blurb: "The essentials up top, the rest one tap away. Prefer everything? Turn off Short Home in Customize Home."
         )
     ]
 

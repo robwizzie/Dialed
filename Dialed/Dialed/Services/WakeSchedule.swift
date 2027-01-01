@@ -152,7 +152,7 @@ enum WakeNotifications {
             if schedule.morningNote, wake > now {
                 let content = UNMutableNotificationContent()
                 content.title = "Good morning ☀️"
-                content.body = "Your sleep score and today's plan are ready. Start with a glass of water."
+                content.body = "Open Dialed for today's call and your first move."
                 content.sound = .default
                 content.userInfo = ["link": "home"]
                 await add(center, id: "\(prefix)wake_\(key)", content: content, at: wake.addingTimeInterval(5 * 60), calendar: calendar)

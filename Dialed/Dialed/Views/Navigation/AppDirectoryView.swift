@@ -129,6 +129,7 @@ extension AppRouter {
         case .mileHistory:       openHome(HomeDestination.mileHistory)
         case .suggestedActivity: openHome(HomeDestination.activity)
         case .pulse:             openHome(HomeDestination.pulse)
+        case .myDay:             openHome(HomeView.HomeSheet.rituals)
         case .schedule:          openHome(HomeDestination.schedule)
         case .wakeUp:            openHome(HomeDestination.wakeUp)
         case .calendars:         openHome(HomeDestination.calendars)
